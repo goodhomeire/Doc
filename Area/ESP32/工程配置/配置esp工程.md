@@ -93,3 +93,15 @@
 ​	**2595 -> 9525**
 
 至此转换完成。
+
+### 六、ESP-ADF语音框架：
+
+通过gitee克隆adf仓库：git clone --recursive https://gitee.com/EspressifSystems/esp-adf.git
+
+将ADF根目录添加到环境变量中：名称为ADF_PATH
+
+由于我们使用ESP-IDF的vscode插件进行开发，我们需要在插件中设置ADF的位置：
+
+![image-20250122172754762](./assets/image-20250122172754762.png)
+
+上面我们是从gitee拉取的仓库，这里就选择对应的gitee仓库即可
