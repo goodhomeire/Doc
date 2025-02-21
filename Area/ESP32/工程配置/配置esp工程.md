@@ -123,3 +123,10 @@ static inline bool uart_ll_is_tx_idle(uart_dev_t *hw)
 static inline bool uart_ll_is_tx_idle(uart_dev_t *hw) __attribute((always_inline));
 ```
 
+## 九、变量初始化问题
+
+对于工程中的静态变量和全局变量，无论是C还是C++，在定义时未初始化都会默认赋值0。
+
+但是对于局部变量，例如类中声明的变量在初始化时未赋值，此时它的值是**不确定的**！，**仿真时，可能会默认赋值0**，但实际运行时，并不会。
+
+**特例**：如果类实例是**全局对象**或**静态对象**，则会被初始化为0：
