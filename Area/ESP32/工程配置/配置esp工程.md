@@ -111,3 +111,22 @@
 ## 七、ESP UAC设备
 
 当我们在程序中修改对应的UAC设备采样率时，需要在设备管理器中卸载设备驱动，重新上电设备。这是因为windows有记忆存储功能，需要我们手动更新一下。
+
+## 八、内联函数说明
+
+使用关键字**`inline`**并不是那么可靠的，在函数声明后缀添加 __attribute((always_inline))，让编译器实现内联。
+
+另外补充一下：对于gcc编译器，我们也可以通过关键字__attribute __（（always_inline））强制内联。vs采用关键字 __forceinline
+
+```c++
+static inline bool uart_ll_is_tx_idle(uart_dev_t *hw)
+static inline bool uart_ll_is_tx_idle(uart_dev_t *hw) __attribute((always_inline));
+```
+
+## 九、变量初始化问题
+
+对于工程中的静态变量和全局变量，无论是C还是C++，在定义时未初始化都会默认赋值0。
+
+但是对于局部变量，例如类中声明的变量在初始化时未赋值，此时它的值是**不确定的**！，**仿真时，可能会默认赋值0**，但实际运行时，并不会。
+
+**特例**：如果类实例是**全局对象**或**静态对象**，则会被初始化为0：
