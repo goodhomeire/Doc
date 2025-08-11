@@ -61,8 +61,8 @@ dis文件描述：
 
 ```shell
 方法一：
-编译器名称  -I输入 dts表示dts文件格式  -O输出 dtb表示输出格式为dib格式 -o编译设备树源码生成dtb文件名称 也就是xxx.dtb xxx.dts表示我们要编译的设备树源码。
-dtc -I dts -O -o xxx.dtb xxx.dts
+编译器名称  -I输入 dts表示dts文件格式  -O输出 dtb表示输出格式为dtb格式 -o编译设备树源码生成dtb文件名称 也就是xxx.dtb xxx.dts表示我们要编译的设备树源码。
+dtc -I dts -O dtb -o xxx.dtb xxx.dts
 方法二：
 在内核中使用 make dtbs。会编译内核中所有的dts，dtsi设备树
 ```
@@ -187,8 +187,8 @@ dtc -I dts -O -o xxx.dtb xxx.dts
 ![image-20250804185501438](./assets/image-20250804185501438.png)
 
 1. 对于拥有中断的设备:
-   - 设备树中通过interrupt-controller关键字表示其包含有中断控制器;
-   - 通过#interrupt-cells属性指定当其他节点使用中断时，需要几个cell来表示一个中断信息.
+   - 设备树中通过interrupt-controller关键字表示设备包含有中断控制器;
+   - 通过#interrupt-cells属性指定其他节点使用当前设备中断时，需要几个cell来表示一个中断信息.
 
 2. 而对于需要在设备树中使用到中断的设备节点，需要使用interrupt-parent=<&xxxx>来表示中断链接的中断控制器节点，接着按照与之对应的中断控制器在#interrupt-cells中要求填充的数据数量，来填充自身节点的interrupt属性。
 
@@ -221,3 +221,116 @@ interrupts-extended = <&pic 0xA 8>, <&gic 0xda>;
 中断和中断-扩展属性是相互排斥的。一个设备节点应该使用一个或另一个，但不能同时使用。只有在需要与不理解interruptsextended的软件兼容时，才允许同时使用。
 
 如果interrupts-extended和interrupts都存在，那么interrupts-extended优先。
+
+
+
+### 3.2 设备树实例：描述中断
+
+在设备树中描述设备中断信息之前，先去设备驱动driver中去找到匹配的compatible属性值，这样才能将设备信息和设备驱动正确链接。
+
+ ![image-20250805180413184](./assets/image-20250805180413184.png)
+
+### 3.3 设备树实例：描述时钟或者时钟树
+
+设备中时钟配置一般以时钟树的形式存在。我们描述好的时钟树设备树会由驱动来解析并配置时钟，实现时钟的初始化和注册.
+
+在设备树中，时钟分为**生产者**和**消费者**。
+
+1. 生产者属性：
+
+   - clock-cells属性：表示时钟输出的路数。
+
+     ![image-20250806144942290](./assets/image-20250806144942290.png)
+
+     当clock-cells**>=1时**，代表有多路时钟输出。
+
+   - clock-output-names属性:输出时钟的名字。
+
+     ![image-20250806145231924](./assets/image-20250806145231924.png)
+
+   - clock-frequence时钟频率属性：
+
+     ![image-20250806145456204](./assets/image-20250806145456204.png)
+
+   - assigned-clocks和assigned-clock-rates属性:
+
+     一般成对使用，当输出多路时钟时，为每一路时钟进行编号。
+
+     ![image-20250806145720636](./assets/image-20250806145720636.png)
+
+     
+
+   - clock-indices属性:可以用于指定索引号，不使用这个属性，则默认的clock-output-names和index的对应关系就是0，1，2······如果对应关系不是线性的，我们就可以通过clock-indices属性来定义映射到clock-output-names的index。
+
+     ![image-20250806152707932](./assets/image-20250806152707932.png) 
+
+   - assigned-clock-parents:用来设定时钟的父时钟
+
+     ![image-20250806163516225](./assets/image-20250806163516225.png)
+
+2. 消费者属性:
+
+   - clocks属性和clock-names属性:
+
+     用于指定使用的时钟源和消费者中时钟的名称。
+
+     ![image-20250806163801264](./assets/image-20250806163801264.png)
+
+   ![image-20250806163948275](./assets/image-20250806163948275.png)
+
+   
+
+   
+
+### 3.4 设备树实例：CPU
+
+![image-20250806164352065](./assets/image-20250806164352065.png)
+
+![image-20250806165032900](./assets/image-20250806165032900.png)
+
+![image-20250806165102587](./assets/image-20250806165102587.png)
+
+![image-20250806165153331](./assets/image-20250806165153331.png)
+
+![image-20250806165235288](./assets/image-20250806165235288.png)
+
+### 3.5 设备树实例：GPIO
+
+![image-20250806171143959](./assets/image-20250806171143959.png)
+
+![image-20250807113008324](./assets/image-20250807113008324.png)
+
+关注第三点，使用data-gpios=<%gpio1,12,0>来指定具体的GPIO引脚，其中的data-gpios为自定义属性，用于标记实际用途。例如在屏幕外设设备树钟使用到是spi通信，此时使用mosi-gpio属性来表述一个使用到的引脚，其他类同。
+
+![image-20250807114510341](./assets/image-20250807114510341.png)
+
+这里说明一下gpio-ranges属性：<&foo 0 20 10>;一般用于和pinctrl节点进行io引脚映射。
+
+设备树中用这个属性来创建映射关系，将第20-29的引脚映射到foo节点对应的0-9这10个引脚上。也就是说&后跟的是节点名称，第一个参数表示的是节点的起始映射引脚，第二个参数表示的实际硬件引脚的起始，第三个参数表示的映射的引脚数。
+
+
+
+### 3.6 设备树实例：pinctrl
+
+- ​	 pinctrl-names属性：表示设备的状态，可以有多个。每个状态都是字符串，通过逗号隔开。
+- 每个pinctrl-names状态都需要对应不同的引脚配置。即pinctrl-index。从0开始递增。pinctrl-0所对应的或者说引用的对象就是节点，节点内容就是对应状态的引脚配置。这个节点是服务端的内容
+
+
+
+![image-20250807143758505](./assets/image-20250807143758505.png)
+
+![image-20250807144355336](./assets/image-20250807144355336.png)
+
+下述例子说明，一个pinctrl状态对应的引脚配置不一定在一个节点中，如下图：
+
+![image-20250807144405906](./assets/image-20250807144405906.png)
+
+![image-20250807145702055](./assets/image-20250807145702055.png)
+
+![image-20250807174219680](./assets/image-20250807174219680.png)
+
+rockchip.pins = <0 12 RK_FUNC_GPIO &pefg_pull_up>;参数表达的是，把gpio0的第12引脚作为gpio外设，并设置为上拉。
+
+![image-20250807192356049](./assets/image-20250807192356049.png)
+
+电容两端电压不会/不能突变，用于自举升压电路。另外，复习boot-booster电路
